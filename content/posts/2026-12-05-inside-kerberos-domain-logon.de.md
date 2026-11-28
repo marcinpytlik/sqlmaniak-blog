@@ -34,6 +34,6 @@ Auf dem DC zeigen bei aktiviertem Audit die Ereignisse 4768 und 4771 TGT-Anfrage
 
 [Nächste Folge](/de/posts/2026-12-12-inside-kerberos-tgt-and-cryptography/)
 
-[Vollständige Laboranleitung und Skripte](https://github.com/marcinpytlik/SQLManiak/tree/docs/inside-kerberos-series/labs/InsideKerberos). Expected results only; lab execution pending.
+[Vollständige Laboranleitung und Skripte](https://github.com/marcinpytlik/SQLManiak/tree/docs/inside-kerberos-series/labs/InsideKerberos). Nur erwartete Ergebnisse; Laborausführung steht aus.
 
 [RFC 4120](https://www.rfc-editor.org/rfc/rfc4120) · [RFC 3962](https://www.rfc-editor.org/rfc/rfc3962)
