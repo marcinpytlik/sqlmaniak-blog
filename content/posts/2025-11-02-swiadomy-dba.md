@@ -33,6 +33,8 @@ SELECT TOP 10
     wait_time_ms - signal_wait_time_ms AS resource_wait_ms
 FROM sys.dm_os_wait_stats
 ORDER BY wait_time_ms DESC;
+```
+
 To jedno z najprostszych, a jednocześnie najbardziej filozoficznych zapytań w SQL Serverze.
 Nie mówi ci, co się stało, tylko na co czeka system.
 Czasem to czekanie jest właśnie nauką – lekcją cierpliwości.
