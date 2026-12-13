@@ -14,6 +14,8 @@ other = "Categories"
 other = "About"
 [navContact]
 other = "Contact"
+[navOpenPGP]
+other = "OpenPGP"
 [navScripts]
 other = "Scripts"
 [themeTitle]
