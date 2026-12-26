@@ -67,7 +67,7 @@ DBCC SHRINKFILE (templog, 2048);
 
 Das Beispiel legt Zielgrößen fest und fordert danach Shrink an. `MODIFY FILE` verkleinert eine bereits größere Datei nicht automatisch. `DBCC SHRINKFILE` erreicht die Zielgröße möglicherweise nicht, wenn Seiten nicht verschoben werden können.
 
-> Mehrere passend dimensionierte tempdb-Datendateien können Allocation-Latch-Contention reduzieren. Beginne mit der Microsoft-Empfehlung und passe die Anzahl anhand der gemessenen Contention an; eine universelle Formel gibt es nicht.
+> Mehrere passend dimensionierte tempdb-Datendateien können Allocation-Latch-Contention reduzieren. Als Faustregel nennt der polnische Originaltext eine Datei pro vier Kerne, maximal acht. Das ist keine universelle Formel; passe die Anzahl anhand der gemessenen Contention und der einschlägigen Microsoft-Empfehlungen an.
 
 ```sql
 -- Dodanie plików (przykład)

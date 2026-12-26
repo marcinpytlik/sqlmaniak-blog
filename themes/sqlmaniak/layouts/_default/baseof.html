@@ -111,6 +111,7 @@
         {{ with .Site.Home.OutputFormats.Get "RSS" }}<a href="{{ .RelPermalink }}">RSS</a>{{ end }}
         <a href="{{ "about/" | relLangURL }}">{{ i18n "navAbout" }}</a>
         <a href="{{ "contact/" | relLangURL }}">{{ i18n "navContact" }}</a>
+        <a href="{{ "openpgp/" | relLangURL }}">{{ i18n "navOpenPGP" }}</a>
         {{ if eq .Site.Language.Lang "pl" }}
         <a href="/scripts/">{{ i18n "navScripts" }}</a>
         {{ end }}

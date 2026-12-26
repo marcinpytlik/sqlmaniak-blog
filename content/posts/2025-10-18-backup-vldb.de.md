@@ -1,20 +1,20 @@
 ---
-title: "VLDB-Backups über 4 TB — So vermeidest du die Fallen"
+title: "VLDB-Backup über 4 TB — So vermeidest du die Falle"
 date: 2025-10-18
 slug: backup-vldb
 tags: [SQLServer, Backup, Restore, HighAvailability, DBA]
 draft: false
 ---
 
-Bei kleinen Datenbanken wirkt ein Backup wie ein einfacher Knopfdruck. Ab 4 TB ist es eine Strategie.
+Bei einer kleinen Datenbank wirkt ein Backup wie ein einfacher Knopfdruck. Bei einer Datenbank mit 4 TB oder mehr wird daraus eine Strategie.
 
-SQL Server kann sehr große Datenbanken sichern. Die Grenzen setzt jedoch oft die Infrastruktur: I/O, Netzwerk, Storage-Kapazität und manchmal die falsche Annahme, dass ein erfolgreiches Backup eine erfolgreiche Wiederherstellung garantiert.
+SQL Server kann sehr große Datenbanken sichern. Die praktischen Grenzen liegen jedoch in der Infrastruktur: I/O, Netzwerk, Storage und manchmal in der falschen Annahme, dass ein abgeschlossenes Backup die Wiederherstellung garantiert.
 
-In der Welt der **Very Large Databases (VLDBs)** ist Backup ein logistischer Prozess. Er erfordert Planung, Tests, Segmentierung und klare Berechnungen: wie viele Daten, wie schnell, wohin und wozu?
+Bei Very Large Databases (VLDBs) ist Backup ein **logistischer Prozess**. Er verlangt Planung, Tests, Segmentierung und eine nüchterne Berechnung: *Wie viele Daten, in welcher Zeit, wohin und für welches Wiederherstellungsziel?*
 
-## 1. Striped Backup — kein Luxus
+## 1. Striped Backup — Kein Luxus
 
-Ein 4-TB-Backup in einer einzigen Datei birgt operative Risiken. Teile es in mehrere Stripes auf, idealerweise auf unabhängige Storage-Ressourcen:
+Ein 4-TB-Backup in einer einzigen Datei kann zum betrieblichen Engpass werden. Verteile das Backup auf mehrere Stripes, möglichst auf unabhängige Storage-Ressourcen:
 
 ```sql
 BACKUP DATABASE ERPCS_PROD
@@ -31,11 +31,11 @@ WITH
     BUFFERCOUNT = 384;
 ```
 
-Striping verteilt die Last und erlaubt parallele Schreibvorgänge. Je nach Umgebung kann dies die Backupdauer erheblich reduzieren. Das Beispiel von sechs Stunden gegenüber fünfzig Minuten ist eine Illustration, keine Leistungsgarantie.
+Striping ermöglicht parallele Schreibvorgänge und kann die I/O-Last verteilen. Je nach Storage und Komprimierung kann der Unterschied erheblich sein. Der Vergleich von sechs Stunden mit 50 Minuten ist jedoch nur ein Beispielszenario, kein garantiertes Ergebnis.
 
-## 2. Filegroup-Backup — sichern, was sich ändert
+## 2. Filegroup-Backup — Sichern, was sich ändert
 
-Bei VLDBs kann ein tägliches Full Backup unnötig teuer sein. Wenn historische, Reporting- und aktuelle Daten getrennt sind, kommen **Partial Backups** oder **Filegroup-Backups** infrage:
+Ein tägliches vollständiges VLDB-Backup kann unpraktisch sein. Wenn die Datenbank logisch in aktuelle, Reporting- und Archiv-Filegroups aufgeteilt ist, kommen Partial- oder Filegroup-Backups infrage:
 
 ```sql
 BACKUP DATABASE ERP_DB FILEGROUP = 'FG_ACTIVE' 
@@ -43,43 +43,33 @@ TO DISK = 'X:\Backups\ERP_DB_FG_ACTIVE.bak'
 WITH COMPRESSION, CHECKSUM;
 ```
 
-Damit lässt sich das Backupvolumen aktiver Filegroups reduzieren. Allerdings wird die Restore-Strategie komplexer: Prüfe Filegroup-Abhängigkeiten, Recovery-Modell, Logbackups und Wiederherstellbarkeit.
+Dadurch lässt sich das Sicherungsvolumen aktiver Datenbereiche reduzieren. Filegroup-Backups erfordern allerdings eine sorgfältig geplante Restore-Sequenz und passende Logbackups. Ein Backup nur der aktiven Filegroup garantiert keine vollständige Wiederherstellbarkeit.
 
-## 3. Restore-Test — der häufig vergessene Schritt
+## 3. Restore-Test — Der häufig vergessene Schritt
 
-Ein Backup, das nie wiederhergestellt wurde, ist nur eine Binärdatei mit ungeprüfter Wiederherstellbarkeit.
+Ein Backup, das nie wiederhergestellt wurde, ist zunächst nur eine unbewiesene Binärdatei.
 
-Das Restore einer VLDB benötigt Platz, Zeit, Verfahren und eine sorgfältig geplante Restore-Reihenfolge.
+VLDB-Restores benötigen ausreichend Kapazität, Zeit, dokumentierte Verfahren und realistische Wiederherstellungspläne. Teste auf einer anderen Instanz, passe Dateipfade an, miss die Dauer und dokumentiere die Ergebnisse.
 
-Teste es:
+Erst dann gibt es belastbare Hinweise, dass die Sicherung verwendbar ist.
 
-- Stelle das Backup auf einer anderen Instanz wieder her.
-- Passe die Dateipfade an.
-- Miss und dokumentiere die Recovery-Dauer.
+## 4. Differential- und Logbackups — Ein praktikabler Kompromiss
 
-Erst dann kannst du beurteilen, ob das Backup die Recovery-Ziele erfüllt.
+Eine mögliche Strategie besteht aus einem wöchentlichen Full Backup, täglichen Differential-Backups und stündlichen oder häufigeren Transaktionslogbackups. Der tatsächliche Zeitplan muss sich nach RPO und RTO richten.
 
-## 4. DIFF + LOG — ein praktikabler Kompromiss
+Im Recovery-Modell FULL oder BULK_LOGGED sind Logbackups für die Logkette und — soweit unterstützt — für Point-in-Time-Recovery entscheidend. Wiederherstellungspunkt und Optionen hängen vom Recovery-Modell und den durchgeführten Operationen ab.
 
-Eine mögliche Strategie ist ein wöchentliches Full Backup, tägliche Differential Backups und stündliche oder häufigere Transaktionslogbackups.
+## 5. Komprimierung und Deduplizierung
 
-Bei VLDBs muss sich der Zeitplan nach **RPO und RTO** richten, nicht nach einer universellen Regel.
+SQL Server Backup Compression kann die Backupgröße je nach Daten erheblich verringern. Eine Reduzierung um 70 % ist bei bestimmten Daten möglich, aber keineswegs allgemein zu erwarten.
 
-Im Recovery-Modell `FULL` sind Logbackups entscheidend, um eine wiederherstellbare Logkette und Point-in-Time-Recovery zu ermöglichen.
+Bei 24 TB kann das deutlich weniger Speicher- und Übertragungsvolumen bedeuten. Deduplizierende Backupsysteme wie Veeam, Commvault und Rubrik können je nach Workload und Architektur weitere Einsparungen bringen.
 
-## 5. Kompression und Deduplizierung
+## 6. Aufbewahrung und Rotation
 
-SQL Server Backup Compression kann die Ausgabe erheblich reduzieren. Bei manchen Daten nähert sich die Reduktion 70 %, der tatsächliche Faktor hängt jedoch von den Daten ab.
+VLDB-Backup-Archive können schnell Hunderte Terabyte erreichen. Definiere eine Aufbewahrungsrichtlinie, etwa 14 Tage online, 30 Tage offline und ein Jahr im WORM-Speicher — sofern dies Compliance- und Recovery-Anforderungen erfüllt.
 
-Bei einem hypothetischen 24-TB-Backup kann eine hohe Kompressionsrate Storage- und Transferbedarf stark verringern.
-
-Backuplösungen wie Veeam, Commvault und Rubrik können zusätzliche Deduplizierung ermöglichen.
-
-## 6. Retention und Rotation
-
-VLDB-Backups können schnell Hunderte Terabyte belegen. Definiere eine Aufbewahrungsrichtlinie, beispielsweise 14 Tage online, 30 Tage offline und ein Jahr im WORM-Archiv, wenn die Richtlinien dies verlangen.
-
-Automatisiere die Bereinigung alter Backups:
+Beispiel für einen Cleanup-Aufruf:
 
 ```sql
 EXECUTE dbo.usp_CleanupOldBackups 
@@ -87,35 +77,24 @@ EXECUTE dbo.usp_CleanupOldBackups
     @RetentionDays = 14;
 ```
 
-**Hinweis:** `dbo.usp_CleanupOldBackups` ist hier eine benutzerdefinierte Prozedur, keine integrierte SQL-Server-Stored-Procedure. Sie muss vor der Nutzung implementiert und getestet werden.
+**Wichtig:** `dbo.usp_CleanupOldBackups` ist eine benutzerdefinierte Prozedur, keine integrierte SQL-Server-Prozedur. Sie muss existieren und vor der Ausführung geprüft werden.
 
 ## 7. Monitoring und Alerts
 
-Jedes Backup benötigt ein dokumentiertes Ergebnis und eine Laufzeit. Überwache `msdb.dbo.backupset`, etwa mit Telegraf, InfluxDB und Grafana.
-
-Alarmiere bei ungewöhnlich langen Backups oder wenn ein erwarteter Backupdatensatz fehlt.
+Überwache Backup-Erfolg, Dauer und Alter. Nutze `msdb.dbo.backupset` als eine Datenquelle, beispielsweise mit Telegraf, InfluxDB und Grafana. Alarme sollten bei fehlenden Backups oder unerwartet langer Laufzeit auslösen. Prüfe außerdem, ob Backupdateien zugänglich und wiederherstellbar sind.
 
 ## 8. Die Psychologie des Backups
 
-Auch erfahrene DBAs scheitern manchmal nicht an T-SQL, sondern an falscher Sicherheit.
+Die größten Fehler entstehen oft aus einem falschen Sicherheitsgefühl, nicht aus fehlerhafter T-SQL-Syntax. Ein Backup schafft nur Vertrauen, wenn die Wiederherstellung **getestet, wiederholbar und messbar** ist.
 
-Ein Backup gibt nur dann Sicherheit, wenn es **getestet, wiederholbar und messbar** ist.
-
-> „Du hast erst dann wirklich ein Backup, wenn du es wiederhergestellt hast.“
-
-Das gilt auch, wenn die Datenbank schneller wächst als das Storage-Array.
+> Du hast erst dann wirklich ein Backup, wenn du es wiederhergestellt hast.
 
 ## 9. Beispielskripte und Konfiguration
 
-Im Repository gibt es Materialien für VLDB-Backupstrategien mit SQL Server 2022:
+Mein Repository enthält Materialien für VLDB-Backupstrategien mit SQL Server 2022: T-SQL für Striped-, Full-, Differential- und Logbackups, PowerShell für Automatisierung und Aufbewahrung, Monitoring-Dashboards mit Telegraf und InfluxDB sowie eine Restore-Test-Checkliste.
 
-- **T-SQL-Skripte** für Striped-, Full-, Differential- und Logbackups.
-- **PowerShell** für Automatisierung und Aufbewahrung.
-- **Telegraf + InfluxDB**-Dashboards für das Monitoring.
-- **Restore-Test-Checklisten**.
-
-[SQLManiak — Backup & Restore Scripts (GitHub)](https://github.com/marcinpytlik/SQLManiak/tree/master/labs/06-internals/Lab07_Backup_Restore_Perf)
+[SQLManiak — Backup-&-Restore-Skripte auf GitHub](https://github.com/marcinpytlik/SQLManiak/tree/master/labs/06-internals/Lab07_Backup_Restore_Perf)
 
 ---
 
-Ein stundenlanges Backup ist nicht unbedingt das Problem. Das eigentliche Problem beginnt, wenn du nicht weißt, **wie lange die Wiederherstellung dauert**.
+Wenn ein Backup Stunden dauert, ist das allein nicht unbedingt ein Problem. Das eigentliche Problem beginnt, wenn du nicht weißt, **wie lange die Wiederherstellung dauern wird**.

@@ -67,7 +67,7 @@ DBCC SHRINKFILE (templog, 2048);
 
 The sample sets target sizes and then requests a shrink. Remember that `MODIFY FILE` does not itself shrink an already larger file, and `DBCC SHRINKFILE` may not reach the target if pages cannot be moved.
 
-> Multiple appropriately sized tempdb data files can help reduce allocation latch contention. Start with established Microsoft guidance and adjust based on observed contention; the number of files is not a universal formula.
+> Multiple appropriately sized tempdb data files can help reduce allocation latch contention. The Polish source suggests one file per four cores, up to eight, as a rule of thumb. This is not a universal formula; adjust based on observed contention and applicable Microsoft guidance.
 
 ```sql
 -- Dodanie plików (przykład)
